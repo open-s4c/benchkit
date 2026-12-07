@@ -386,11 +386,21 @@ benchkit
 
 ## Success Stories
 
+`benchkit` is described in a paper published at ICPE 2026 (see
+[Citing benchkit](#citing-benchkit)).
+Its artifact received the three ACM badges (Artifacts Available,
+Artifacts Evaluated: Functional, Artifacts Evaluated: Reusable), and
+`benchkit` is listed in the
+[tools repository of the SPEC Research Group](https://research.spec.org/tools/overview/benchkit/).
+
 `benchkit` has been used to evaluate the performance of system software
-in 6 published papers [1-3,5-7], 6 Huawei internal projects, and allowed
-to obtain 4 SIGOPS badges of reproducible research. It has also been
-used to provide some performance evidence on the Linux Kernel Mailing
-List [4].
+in 10 published papers [1-3,5-11].
+Together with the ICPE 2026 paper, these works obtained 9 ACM artifact
+badges of reproducible research [1,3,11].
+Before its open-source release, it was used in 6 Huawei internal
+projects.
+It has also been used to provide some performance evidence on the Linux
+Kernel Mailing List [4].
 
 [1] [Push-Button Verification and Optimization for Synchronization Primitives on Weak Memory Models. ASPLOS'2021.](https://dl.acm.org/doi/10.1145/3445814.3446748)
 
@@ -400,11 +410,19 @@ List [4].
 
 [4] [lock_torture results for different patches. LKML, 2023.](https://lkml.org/lkml/2023/3/1/603)
 
-[5] [Exact schedulability test for sporadic mixed-criticality real-time systems using antichains and oracles. RTNS'2024.](https://doi.org/10.1145/3696355.3699702)
+[5] [A Preliminary Assessment of the real-time capabilities of Real-Time Linux on Raspberry Pi 5. OSPERT@ECRTS'2024.](https://antonio.paolillo.be/publications.html#pub-dewit-rtlinux-ospert24)
 
-[6] [SentryRT-1: A Case Study in Evaluating Real-Time Linux for Safety-Critical Robotic Perception. OSPERT@ECRTS'2025.](https://www.ecrts.org/workshops/ospert25/)
+[6] [Exact schedulability test for sporadic mixed-criticality real-time systems using antichains and oracles. RTNS'2024.](https://doi.org/10.1145/3696355.3699702)
 
-[7] [Is Mojo Ready for Real-Time? A Language Evaluation for Time-Sensitive System Software. RTNS'2025.](https://rtns2025.retis.santannapisa.it/)
+[7] [FORCES: An Incremental Transpiler from C/C++ to Rust for Robust and Secure Robotics Systems. R4R@ICRA'2025.](https://antonio.paolillo.be/publications.html#pub-forces-r4r25)
+
+[8] [SentryRT-1: A Case Study in Evaluating Real-Time Linux for Safety-Critical Robotic Perception. OSPERT@ECRTS'2025.](https://www.ecrts.org/workshops/ospert25/)
+
+[9] [Is Mojo Ready for Real-Time? A Language Evaluation for Time-Sensitive System Software. RTNS'2025.](https://rtns2025.retis.santannapisa.it/)
+
+[10] [From Threads to Fresh Frames: Cross-Layer Modeling and Scheduling of RealSense on Linux. RTNS'2026.](https://antonio.paolillo.be/publications.html#pub-realsense-rtns26)
+
+[11] [Lifting the Preprocessor with Oxidize: Structure-Preserving C-to-Rust Translation. EuroSys'2027.](https://antonio.paolillo.be/publications.html#pub-oxidize-eurosys27)
 
 
 ## Citing benchkit
@@ -451,5 +469,13 @@ Contributions to `benchkit` are welcome.  See the
 
 ## Acknowledgement
 
-This project is under the support of [OpenHarmony Concurrency & Coordination TSG (Technical Support Group), 并发与协同TSG][tsg].
-[tsg]: https://www.openharmony.cn/techCommittee/aboutTSG
+`benchkit` was initially developed at Huawei Research, Germany, which
+supported its initial public release as an open-source project under
+the MIT license.
+
+Since 2024, `benchkit` is developed at the Software Languages Lab of
+the Vrije Universiteit Brussel.
+This work has been supported in part by the Royal Higher Institute for
+Defence (RHID) under the Defence-related Research Action (DEFRA),
+contract no. 24DEFRA001, and by the Research Foundation Flanders (FWO)
+under grant no. G096225N.
