@@ -19,14 +19,11 @@ import pathlib
 import sys
 from typing import Any, Dict, List, Protocol
 
-import numpy as np
-from numpy import floating, mean
-
 from benchkit.engine.stores import strip_role
 from benchkit.utils.misc import get_benchkit_temp_folder_str
 from benchkit.utils.types import PathType
 
-libs = ["pandas", "matplotlib", "seaborn"]
+libs = ["numpy", "pandas", "matplotlib", "seaborn"]
 if any(importlib.util.find_spec(lib) is None for lib in libs):
     _LIBRARIES_ENABLED = False
     DataFrame = Any
@@ -34,9 +31,11 @@ if any(importlib.util.find_spec(lib) is None for lib in libs):
     FacetGrid = Any
 else:
     import matplotlib.pyplot as plt
+    import numpy as np
     import pandas as pd
     import seaborn as sns
     from matplotlib.axes import Axes
+    from numpy import mean
     from pandas import DataFrame
     from seaborn.axisgrid import FacetGrid
 
@@ -494,7 +493,7 @@ def _process_json(
 
 def _process_jsons(
     json_paths: List[PathType],
-) -> Dict[str, floating[Any]]:
+) -> Dict[str, Any]:
     data = [_process_json(p) for p in json_paths]
 
     # TODO: The processing of json's is currently tightly linked with the
