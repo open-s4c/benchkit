@@ -9,6 +9,7 @@ import itertools
 import json
 import os
 import pathlib
+import platform as sys_platform
 from subprocess import CalledProcessError
 from typing import Any, Dict, Iterable, List, Optional, Protocol, Tuple, Type
 
@@ -1071,6 +1072,11 @@ class Benchmark:
             result = output.strip()
             return result
 
+        if self.platform.comm.is_local and sys_platform.system() == "Windows":
+            kernel = sys_platform.platform()
+        else:
+            kernel = self.platform.comm.shell(command="uname -a").strip()
+
         metadata = {
             "benchmark_campaign_name": self._experiment_name,
             "benchmark_name": self._benchmark_name,
@@ -1080,7 +1086,7 @@ class Benchmark:
             "date_val": start_time.strftime("%Y%m%d_%H%M%S"),
             "git_branch": git_command("git rev-parse --abbrev-ref HEAD"),
             "git_sha": git_command("git rev-parse HEAD"),
-            "kernel": self.platform.comm.shell(command="uname -a").strip(),
+            "kernel": kernel,
             "kernel_boot_args": get_boot_args(),
         }
 
