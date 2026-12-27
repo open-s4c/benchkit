@@ -9,6 +9,7 @@ import getpass
 import pathlib
 import socket
 import sys
+import tempfile
 from time import perf_counter_ns
 from typing import Any, Dict
 
@@ -132,6 +133,8 @@ def get_benchkit_temp_folder_str(tmp_dir: pathlib.Path | None = None) -> str:
 
         /tmp/benchkit-<username>/
 
+    On Windows, the user's temporary directory is used instead of /tmp.
+
     The target directory is created if it does not exist.
 
     Args:
@@ -140,7 +143,8 @@ def get_benchkit_temp_folder_str(tmp_dir: pathlib.Path | None = None) -> str:
     Returns:
         str: Path to the temporary directory.
     """
-    path = pathlib.Path(f"/tmp/benchkit-{get_user_name()}") if tmp_dir is None else tmp_dir
+    root = tempfile.gettempdir() if sys.platform == "win32" else "/tmp"
+    path = pathlib.Path(root) / f"benchkit-{get_user_name()}" if tmp_dir is None else tmp_dir
     path.mkdir(parents=True, exist_ok=True)
     return str(path)
 
