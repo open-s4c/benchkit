@@ -1,9 +1,14 @@
-variables:
-  PYTHON3_IMAGE: "${BENCHKIT_PYTHON3_IMAGE}"
+# Mirror of .github/workflows/codefmt.yml: keep both files in sync.
 
-tests:
-  image: ${PYTHON3_IMAGE}
+format-check:
+  image: python:3.10-slim
+  before_script:
+    - python3 -m pip install --upgrade pip
+    - pip3 install "pylint<=4.0.4" "black<=25.12.0" "flake8<=7.3.0" "isort<=7.0.0"
+    - pip3 freeze
   script:
-    - cd ${CI_PROJECT_DIR}
-    - python3.10 -m unittest discover -v -s tests -t .
-    - python3.10 -m unittest discover -v -s benchkit/utils -t .
+    - isort --check-only --profile=black benchkit/ examples/ plotbench/src/ scripts/ tests/ tutorials/
+    - black -l 100 --check .
+    - flake8 benchkit/ examples/ plotbench/src/ scripts/ tests/ tutorials/
+    - python3 ./scripts/list_missing_copyright.py
+    - python3 ./scripts/check_final_newline.py
