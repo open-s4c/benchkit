@@ -5,7 +5,7 @@ Communication layer to handle a PTY device.
 
 A PTY device is a file that behaves like a terminal. It is mostly used to
 communicate with embedded devices over a serial connection (e.g., /dev/ttyUSB0
-on Linux). Or, an virtual terminal on the local machine.
+on Linux), or with a virtual terminal on the local machine.
 
 As this module interacts with low-level OS features, it is only supported on
 Unix-like on a local host.
@@ -13,47 +13,18 @@ Unix-like on a local host.
 
 import os
 import select
-from typing import List
+from typing import Iterable
 
-from benchkit.communication import CommunicationLayer
-from benchkit.utils.types import Command, PathType
+from benchkit.utils.types import Command, Environment, PathType
+
+from . import CommunicationLayer
+from .extensions.status import StatusAware
 
 CHUNK_SIZE: int = 1024
 
 
-class StatusAware:
-    """
-    Abstract class for communication layers that are aware of their connection status.
-    NOTE: use a python interface ?
-    """
-
-    """
-    Returns whether the communication layer is open.
-    """
-
-    def is_open(self) -> bool: ...
-
-    """
-    Starts the communication layer.
-    """
-
-    def start_comm(self) -> None: ...
-
-    """
-    Performs checks then, closes the communication layer.
-    """
-
-    def close_comm(self) -> None: ...
-
-    """
-    Closes the communication layer without checking whether it is open.
-    """
-
-    def _unchecked_close_comm(self) -> None: ...
-
-
 class PTYException(Exception):
-    pass
+    """Error raised by the PTY communication layer."""
 
 
 class PtyCommLayer(CommunicationLayer, StatusAware):
@@ -92,8 +63,8 @@ class PtyCommLayer(CommunicationLayer, StatusAware):
         """
         Context manager exit point for the PTY communication layer.
         """
-        self._unchecked_close_comm()  # when using the context manager, the comm
-        # should always be opened at __exit__
+        if self.is_open():  # the comm may have been closed inside the `with` block
+            self._unchecked_close_comm()
         return False
 
     @property
@@ -117,16 +88,6 @@ class PtyCommLayer(CommunicationLayer, StatusAware):
         """
         return False
 
-    def pipe_shell(
-        self,
-        command: Command,
-        current_dir: Optional[PathType] = None,
-        shell: bool = False,
-        print_command: bool = True,
-        ignore_ret_codes: Iterable[int] = (),
-    ):
-        return NotImplemented
-
     def shell(
         self,
         command: Command,
@@ -137,7 +98,7 @@ class PtyCommLayer(CommunicationLayer, StatusAware):
         print_input: bool = True,
         print_output: bool = True,
         print_curdir: bool = False,
-        timeout: int = 1,
+        timeout: float = 1.0,
         output_is_log: bool = False,
         ignore_ret_codes: Iterable[int] = (),
         ignore_any_error_code: bool = False,
@@ -163,9 +124,9 @@ class PtyCommLayer(CommunicationLayer, StatusAware):
                 whether to print the command output on benchkit logs. Defaults to True.
             print_curdir (bool, optional):
                 whether to print the current directoru on benchkit logs. Defaults to True.
-            timeout (int):
-                number of seconds to wait for the command to complete, or None for no timeout.
-                Defaults to None.
+            timeout (float, optional):
+                number of seconds without any output after which the output of the command is
+                considered complete. Defaults to 1.0.
             output_is_log (bool, optional):
                 whether the output of the command is expected to be logging (e.g., when running
                 `cmake`). If it is the case, the logging will be printed in a `tail -f` fashion.
@@ -180,7 +141,8 @@ class PtyCommLayer(CommunicationLayer, StatusAware):
             str: the output of the command.
         """
         if (
-            current_dir is not None
+            std_input is not None
+            or current_dir is not None
             or shell
             or print_curdir
             or output_is_log
@@ -193,24 +155,20 @@ class PtyCommLayer(CommunicationLayer, StatusAware):
 
         command_str: str = ""
         if environment is not None:
-            environment: List[str] = [f"{k}={v}" for k, v in dict(environment).items()]
-            command_str += " ".join(environment)
+            command_str += "".join(f"{k}={v} " for k, v in environment.items())
 
-        if isinstance(command, list):
+        if isinstance(command, (list, tuple)):
             command_str += " ".join(command)
         elif isinstance(command, str):
             command_str += command
         else:
             raise PTYException("Not a valid command type")
 
-        if std_input is not None:
-            command_str += f"| {std_input}"
-
         if not command_str.endswith("\n"):
             command_str += "\n"
 
         os.write(self._fd, command_str.encode())
-        output: str = self.listen().decode(errors="replace")
+        output: str = self.listen(timeout=timeout).decode(errors="replace")
         output = output.replace(command_str.replace("\n", ""), "").replace(self._ps1, "").strip()
 
         if print_input:
@@ -222,14 +180,33 @@ class PtyCommLayer(CommunicationLayer, StatusAware):
         return output
 
     def is_open(self) -> bool:
+        """
+        Returns whether the PTY device is open.
+        """
         return self._fd is not None
 
     def start_comm(self) -> None:
+        """
+        Opens the PTY device, consumes what it already sent (e.g., a boot log) and records the
+        shell prompt, to remove it from the output of the next commands.
+        """
+        if self.is_open():
+            raise PTYException("The comm layer is already running")
         self._fd = os.open(self._port, os.O_RDWR | os.O_NOCTTY)
         _: bytearray = self.listen(timeout=0.5)  # consuming the boot log if any
         self._ps1 = self.shell(command="", print_input=False, print_output=False)  # calibration
 
     def listen(self, timeout: float = 1.0) -> bytearray:
+        """
+        Reads what the PTY device sends, until it stays silent for `timeout` seconds.
+
+        Args:
+            timeout (float, optional):
+                number of seconds of silence after which the reading stops. Defaults to 1.0.
+
+        Returns:
+            bytearray: the bytes received.
+        """
         if not self.is_open():
             raise PTYException("The port is not open : cannot listen")
 
@@ -247,13 +224,13 @@ class PtyCommLayer(CommunicationLayer, StatusAware):
         """
         Closes the PTY communication layer after performing checks.
         """
-        if self.is_open():
-            os.close(self._fd)
-        else:
-            raise PTYException("The comm layer was manually closed or something else smh")
+        if not self.is_open():
+            raise PTYException("The comm layer is not open")
+        self._unchecked_close_comm()
 
     def _unchecked_close_comm(self) -> None:
         """
         Closes the PTY communication layer without performing checks.
         """
         os.close(self._fd)
+        self._fd = None
