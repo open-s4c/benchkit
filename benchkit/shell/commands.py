@@ -1,6 +1,13 @@
 # Copyright (C) 2025 Vrije Universiteit Brussel. All rights reserved.
 # SPDX-License-Identifier: MIT
+"""
+Commands as a tree of objects that visitors resolve, execute or turn into a shell script.
 
+This module is a sketch: it shows the direction for a structured representation of commands, meant
+to replace the text-based `shell_out` function and its variants. Nothing in benchkit uses it yet,
+and the implementation that will follow is expected to be rewritten from a clean state, not to
+extend this code.
+"""
 
 from __future__ import annotations
 
@@ -67,6 +74,7 @@ class SequenceCommand(Command):
 
     def accept(self, visitor):
         return visitor.visit_sequence_command(self)
+
 
 def run_command(
     command: Command,

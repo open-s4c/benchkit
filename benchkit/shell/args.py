@@ -1,6 +1,13 @@
 # Copyright (C) 2025 Vrije Universiteit Brussel. All rights reserved.
 # SPDX-License-Identifier: MIT
+"""
+Arguments of a command, as typed objects (plain string, file path, executable).
 
+This module is a sketch: it shows the direction for a structured representation of commands, meant
+to replace the text-based `shell_out` function and its variants. Nothing in benchkit uses it yet,
+and the implementation that will follow is expected to be rewritten from a clean state, not to
+extend this code.
+"""
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
