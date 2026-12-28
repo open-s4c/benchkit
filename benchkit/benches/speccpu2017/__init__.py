@@ -89,6 +89,13 @@ from benchkit.dependencies.packages import PackageDependency
 from benchkit.utils.dir import benchkit_home_dir, get_benches_dir
 from benchkit.utils.fetchtools import fuseiso_mount, fuseiso_umount, sed_edit
 
+# Architecture reported by the platform (`uname -m`) to the suffix of the
+# example GCC config shipped with SPEC CPU 2017 (`config/Example-gcc-linux-<suffix>.cfg`).
+_CONFIG_SUFFIX_BY_ARCH = {
+    "x86_64": "x86",
+    "aarch64": "aarch64",
+}
+
 
 class SPECCPU2017Bench:
     """
@@ -118,8 +125,9 @@ class SPECCPU2017Bench:
         - mounts `spec_source_iso` via FUSE (no sudo)
         - runs SPEC's `install.sh` non-interactively into `<parent_dir>/spec`
         - unmounts the ISO
-        - copies `config/Example-gcc-linux-x86.cfg` to `config/config-gcc-linux-x86.cfg`
-        - patches the config to use `/usr` instead of the devtoolset path
+        - copies the example GCC config of the platform's architecture
+          (`config/Example-gcc-linux-<arch>.cfg`) to `config/config-benchkit.cfg`
+        - patches the config to use `/usr` as the GCC directory
 
         If the target directory already exists, it returns immediately.
 
@@ -155,13 +163,20 @@ class SPECCPU2017Bench:
         fuseiso_umount(ctx, mnt_dir)
 
         # cp config
-        # TODO: support ARM
         arch = ctx.platform.architecture
-        if arch != "x86_64":
-            raise NotImplementedError(f"SPEC CPU 2017 is only supported on x86_64 (got {arch})")
+        config_suffix = _CONFIG_SUFFIX_BY_ARCH.get(arch)
+        if config_suffix is None:
+            supported = ", ".join(_CONFIG_SUFFIX_BY_ARCH)
+            raise NotImplementedError(
+                f"SPEC CPU 2017 is only supported on {supported} (got {arch})"
+            )
 
         ctx.exec(
-            argv=["cp", "config/Example-gcc-linux-x86.cfg", "config/config-gcc-linux-x86.cfg"],
+            argv=[
+                "cp",
+                f"config/Example-gcc-linux-{config_suffix}.cfg",
+                "config/config-benchkit.cfg",
+            ],
             cwd=spec_dir,
         )
 
@@ -171,8 +186,10 @@ class SPECCPU2017Bench:
             base_dir=spec_dir,
             edits=[
                 (
-                    's#"/opt/rh/devtoolset-9/root/usr"#"/usr"#',
-                    Path("config/config-gcc-linux-x86.cfg"),
+                    # The default gcc_dir differs per example config: replace
+                    # whatever the active definition is.
+                    r's#^\(% *define  *gcc_dir  *\)"[^"]*"#\1"/usr"#',
+                    Path("config/config-benchkit.cfg"),
                 ),
             ],
         )
@@ -222,7 +239,7 @@ class SPECCPU2017Bench:
                 (
                     "source shrc && "
                     f"runcpu --fake --loose --size {size} "
-                    f"--tune base --config config-gcc-linux-x86.cfg {bench_name}"
+                    f"--tune base --config config-benchkit.cfg {bench_name}"
                 ),
             ],
             cwd=src_dir,
@@ -252,7 +269,7 @@ class SPECCPU2017Bench:
                     (
                         "source shrc && "
                         f"runcpu --loose --size {size} "
-                        f"--tune base --config config-gcc-linux-x86.cfg {bench_name}"
+                        f"--tune base --config config-benchkit.cfg {bench_name}"
                     ),
                 ],
                 cwd=src_dir,
